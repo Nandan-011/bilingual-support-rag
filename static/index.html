@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hoshi Pay Help · ヘルプ (bilingual RAG demo)</title>
+<style>
+  :root { --ink:#1d1d1f; --muted:#6b6b70; --line:#e4e2dd; --bg:#faf9f6; --accent:#c2412d; --card:#fff; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family: system-ui, "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", sans-serif; color:var(--ink); background:var(--bg); }
+  main { max-width:760px; margin:0 auto; padding:40px 20px 80px; }
+  h1 { font-size:22px; margin:0 0 4px; }
+  .sub { color:var(--muted); font-size:14px; margin:0 0 24px; }
+  form { display:flex; gap:8px; }
+  input { flex:1; padding:12px 14px; font-size:16px; border:1px solid var(--line); border-radius:10px; background:#fff; }
+  button { padding:12px 18px; font-size:15px; border:0; border-radius:10px; background:var(--accent); color:#fff; cursor:pointer; }
+  button:disabled { opacity:.6; }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; margin:12px 0 28px; }
+  .chip { font-size:13px; padding:6px 10px; border:1px solid var(--line); border-radius:999px; background:#fff; cursor:pointer; color:var(--ink); }
+  .answer { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:18px 20px; line-height:1.75; white-space:pre-wrap; }
+  .meta { font-size:12px; color:var(--muted); margin:8px 2px 24px; }
+  .cite { color:var(--accent); font-weight:600; cursor:pointer; }
+  h2 { font-size:14px; color:var(--muted); font-weight:600; margin:0 0 8px; }
+  .src { border:1px solid var(--line); border-radius:10px; padding:10px 14px; margin-bottom:8px; background:#fff; font-size:14px; line-height:1.6; }
+  .src.cited { border-color:var(--accent); }
+  .src .hd { font-size:12px; color:var(--muted); margin-bottom:4px; }
+  .tag { display:inline-block; font-size:11px; padding:1px 6px; border-radius:4px; background:#eee; margin-right:6px; text-transform:uppercase; }
+  .note { font-size:12px; color:var(--muted); margin-top:32px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Hoshi Pay Help Center · ヘルプセンター</h1>
+  <p class="sub">Ask in English or 日本語. Answers come back in your language, with sources.</p>
+  <form id="f">
+    <input id="q" placeholder="例：ポイントの有効期限は？ / How do I freeze my account?" autocomplete="off" required>
+    <button id="b">Ask</button>
+  </form>
+  <div class="chips" id="chips"></div>
+  <div id="out"></div>
+  <p class="note">Hoshi Pay is a fictional company. The help articles were written for this demo.</p>
+</main>
+<script>
+const examples = [
+  "コンビニATMでチャージすると手数料はかかりますか？",
+  "How long do Hoshi Points last?",
+  "スマホをなくしました。どうすればいいですか？",
+  "Can I use Hoshi Pay in Thailand?",
+  "身に覚えのない支払いがあります",
+  "What is the daily top-up limit?"
+];
+const chips = document.getElementById("chips");
+for (const e of examples) {
+  const c = document.createElement("button"); c.type = "button"; c.className = "chip"; c.textContent = e;
+  c.onclick = () => { document.getElementById("q").value = e; ask(e); };
+  chips.appendChild(c);
+}
+const esc = s => s.replace(/[&<>"]/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch]));
+document.getElementById("f").onsubmit = ev => { ev.preventDefault(); ask(document.getElementById("q").value); };
+
+async function ask(question) {
+  const out = document.getElementById("out"), btn = document.getElementById("b");
+  btn.disabled = true; out.innerHTML = '<p class="meta">Searching… 検索中…</p>';
+  try {
+    const r = await fetch("/api/ask", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({question})});
+    if (!r.ok) throw new Error((await r.json()).detail || r.statusText);
+    const d = await r.json();
+    const ans = esc(d.answer).replace(/\[(\d+)\]/g, '<span class="cite" data-n="$1">[$1]</span>');
+    const srcs = d.sources.map(s => `
+      <div class="src ${s.cited ? "cited" : ""}" id="src-${s.n}">
+        <div class="hd">[${s.n}] <span class="tag">${s.lang}</span>${esc(s.title)} › ${esc(s.section)} · score ${s.score}</div>
+        ${esc(s.text)}
+      </div>`).join("");
+    out.innerHTML = `<div class="answer">${ans}</div>
+      <div class="meta">Detected language: ${d.language === "ja" ? "日本語" : "English"} · ${d.mode} · retrieve ${d.timing_ms.retrieve} ms · generate ${d.timing_ms.generate} ms</div>
+      <h2>Sources · 参照元</h2>${srcs}`;
+    out.querySelectorAll(".cite").forEach(c => c.onclick = () => document.getElementById("src-" + c.dataset.n)?.scrollIntoView({behavior:"smooth", block:"center"}));
+  } catch (e) {
+    out.innerHTML = `<p class="meta">Error: ${esc(String(e.message || e))}</p>`;
+  } finally { btn.disabled = false; }
+}
+</script>
+</body>
+</html>
