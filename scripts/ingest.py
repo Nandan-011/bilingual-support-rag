@@ -1,4 +1,4 @@
-"""Build the index: python -m scripts.ingest [--embedder e5|char]"""
+"""Build the index: python -m scripts.ingest [--embedder char|e5]"""
 import argparse
 import time
 from pathlib import Path
@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parent.parent
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("--embedder", default="e5", choices=["e5", "char"])
+    ap.add_argument("--embedder", default="char", choices=["e5", "char"])
     ap.add_argument("--docs", default=str(ROOT / "data/docs"))
     ap.add_argument("--out", default=str(ROOT / "index"))
     a = ap.parse_args()

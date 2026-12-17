@@ -48,7 +48,8 @@ Japanese companies building AI support tools face problems that English-only RAG
 python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
 pip install -r requirements.txt                        # or requirements-lite.txt for offline mode only
 
-python -m scripts.ingest                               # builds ./index with multilingual-e5 (use --embedder char offline)
+python -m scripts.ingest                               # builds ./index with the offline char embedder (default)
+python -m scripts.ingest --embedder e5                 # multilingual-e5, cross-lingual (needs requirements.txt)
 export ANTHROPIC_API_KEY=...                           # optional; Windows: set ANTHROPIC_API_KEY=...
 uvicorn app:app --reload                               # open http://localhost:8000
 ```
