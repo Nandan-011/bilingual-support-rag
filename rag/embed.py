@@ -72,7 +72,18 @@ class E5Embedder:
         return self
 
 
+def best_available() -> str:
+    """'e5' if sentence-transformers is installed, else the offline 'char' embedder."""
+    try:
+        import sentence_transformers  # noqa: F401
+    except ImportError:
+        return "char"
+    return "e5"
+
+
 def make_embedder(kind: str):
+    if kind == "auto":
+        kind = best_available()
     if kind == "e5":
         return E5Embedder()
     if kind == "char":

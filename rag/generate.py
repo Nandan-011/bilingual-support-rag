@@ -57,7 +57,21 @@ def generate_answer(question: str, hits: list[Hit], lang: str) -> dict:
 
     client = anthropic.Anthropic()
     user = f"Sources:\n{build_context(hits)}\n\nQuestion: {question}"
-    resp = client.beta.messages.create(
+    try:
+        resp = _call_claude(client, user, lang)
+    except anthropic.APIError as e:
+        # Bad key, no credit, network down: still answer from retrieval instead of a 500.
+        out = extractive_answer(hits, lang)
+        out["mode"] = f"extractive (Claude API error: {type(e).__name__})"
+        return out
+    if resp.stop_reason == "refusal":
+        return {"answer": NO_ANSWER[lang], "cited": [], "mode": "refused"}
+    text = "".join(b.text for b in resp.content if b.type == "text").strip()
+    return {"answer": text, "cited": cited_numbers(text, len(hits)), "mode": f"llm:{resp.model}"}
+
+
+def _call_claude(client, user: str, lang: str):
+    return client.beta.messages.create(
         model=MODEL,
         max_tokens=2000,
         system=SYSTEM.format(lang_rule=LANG_RULE[lang]),
@@ -67,10 +81,6 @@ def generate_answer(question: str, hits: list[Hit], lang: str) -> dict:
         betas=["server-side-fallback-2026-07-01"],
         fallbacks="default",
     )
-    if resp.stop_reason == "refusal":
-        return {"answer": NO_ANSWER[lang], "cited": [], "mode": "refused"}
-    text = "".join(b.text for b in resp.content if b.type == "text").strip()
-    return {"answer": text, "cited": cited_numbers(text, len(hits)), "mode": f"llm:{resp.model}"}
 
 
 def extractive_answer(hits: list[Hit], lang: str) -> dict:

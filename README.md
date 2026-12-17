@@ -44,14 +44,29 @@ Japanese companies building AI support tools face problems that English-only RAG
 
 ## Run it
 
-```bash
-python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
-pip install -r requirements.txt                        # or requirements-lite.txt for offline mode only
+macOS / Linux:
 
-python -m scripts.ingest                               # builds ./index with multilingual-e5 (use --embedder char offline)
-export ANTHROPIC_API_KEY=...                           # optional; Windows: set ANTHROPIC_API_KEY=...
+```bash
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt                        # or requirements-lite.txt for offline mode only
+python -m scripts.ingest                               # optional: the server builds the index on first start
+export ANTHROPIC_API_KEY=...                           # optional
 uvicorn app:app --reload                               # open http://localhost:8000
 ```
+
+Windows (PowerShell):
+
+```powershell
+python -m venv .venv; .venv\Scripts\Activate.ps1
+pip install -r requirements.txt                        # or requirements-lite.txt for offline mode only
+python -m scripts.ingest                               # optional: the server builds the index on first start
+$env:ANTHROPIC_API_KEY = "..."                         # optional
+uvicorn app:app --reload                               # open http://localhost:8000
+```
+
+`scripts.ingest` picks the embedder automatically: `e5` when `sentence-transformers` is installed (full `requirements.txt`), otherwise the offline `char` embedder. Force one with `--embedder e5` or `--embedder char`. If `./index` is missing when the server starts, it builds it itself. After switching embedders, delete `index/` or re-run the ingest.
+
+If the Claude API call fails (wrong key, no credit, no network), the app falls back to the extractive answer and says so in the `mode` field instead of returning an error.
 
 API:
 

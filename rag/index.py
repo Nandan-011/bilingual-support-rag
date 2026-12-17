@@ -21,7 +21,7 @@ import numpy as np
 
 from .bm25 import BM25
 from .chunk import Chunk, load_corpus
-from .embed import make_embedder
+from .embed import best_available, make_embedder
 
 RRF_K = 60
 SAME_LANG_BONUS = 0.004  # small nudge so citations prefer the asker's language
@@ -46,6 +46,8 @@ class Index:
 
     @classmethod
     def build(cls, docs_dir: Path, kind: str = "e5") -> "Index":
+        if kind == "auto":
+            kind = best_available()
         chunks = load_corpus(docs_dir)
         emb = make_embedder(kind)
         passages = [cls._passage(c) for c in chunks]

@@ -3,9 +3,11 @@
   uvicorn app:app --reload        then open http://localhost:8000
   POST /api/ask {"question": "...", "k": 5}
 """
+import logging
+from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
@@ -15,17 +17,37 @@ from rag.pipeline import answer
 
 ROOT = Path(__file__).parent
 INDEX_DIR = ROOT / "index"
+DOCS_DIR = ROOT / "data/docs"
+log = logging.getLogger("uvicorn.error")
 
-app = FastAPI(title="Bilingual Support RAG (JA/EN)")
 _index: Index | None = None
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    get_index()  # load (or build) the index before the first request
+    yield
+
+
+app = FastAPI(title="Bilingual Support RAG (JA/EN)", lifespan=lifespan)
 
 
 def get_index() -> Index:
     global _index
     if _index is None:
-        if not (INDEX_DIR / "chunks.json").exists():
-            raise HTTPException(503, "Index not built. Run: python -m scripts.ingest")
-        _index = Index.load(INDEX_DIR)
+        if (INDEX_DIR / "chunks.json").exists():
+            _index = Index.load(INDEX_DIR)
+        else:
+            # First run without `python -m scripts.ingest`: build the index now instead of failing.
+            log.info("No index found in %s, building it now...", INDEX_DIR)
+            try:
+                _index = Index.build(DOCS_DIR, "auto")
+                _index.save(INDEX_DIR)
+            except Exception as e:  # e.g. the e5 model download fails
+                log.warning("Index build failed (%s), retrying with the offline char embedder", e)
+                _index = Index.build(DOCS_DIR, "char")
+                _index.save(INDEX_DIR)
+            log.info("Index ready: %d chunks, embedder=%s", len(_index.chunks), _index.kind)
     return _index
 
 
