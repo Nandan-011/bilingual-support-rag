@@ -6,6 +6,8 @@ Ask 「コンビニATMでチャージすると手数料はかかりますか？�
 
 The demo company, **Hoshi Pay** (a mobile wallet), is fictional. Its 12 help articles (6 topics × 2 languages) were written for this project and live in `data/docs/`.
 
+![Japanese question answered with a numbered citation to the source article](docs/screenshot.png)
+
 ## Why this project
 
 Japanese companies building AI support tools face problems that English-only RAG tutorials skip:
