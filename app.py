@@ -4,6 +4,7 @@
   POST /api/ask {"question": "...", "k": 5}
 """
 import logging
+import os
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -16,7 +17,8 @@ from rag.index import Index
 from rag.pipeline import answer
 
 ROOT = Path(__file__).parent
-INDEX_DIR = ROOT / "index"
+# Serverless hosts (Vercel) only allow writes under /tmp.
+INDEX_DIR = Path(os.environ.get("INDEX_DIR") or ("/tmp/index" if os.environ.get("VERCEL") else ROOT / "index"))
 DOCS_DIR = ROOT / "data/docs"
 log = logging.getLogger("uvicorn.error")
 

@@ -48,7 +48,7 @@ macOS / Linux:
 
 ```bash
 python -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt                        # or requirements-lite.txt for offline mode only
+pip install -r requirements.txt                        # add requirements-e5.txt for the multilingual e5 embedder
 python -m scripts.ingest                               # optional: the server builds the index on first start
 export ANTHROPIC_API_KEY=...                           # optional
 uvicorn app:app --reload                               # open http://localhost:8000
@@ -58,13 +58,13 @@ Windows (PowerShell):
 
 ```powershell
 python -m venv .venv; .venv\Scripts\Activate.ps1
-pip install -r requirements.txt                        # or requirements-lite.txt for offline mode only
+pip install -r requirements.txt                        # add requirements-e5.txt for the multilingual e5 embedder
 python -m scripts.ingest                               # optional: the server builds the index on first start
 $env:ANTHROPIC_API_KEY = "..."                         # optional
 uvicorn app:app --reload                               # open http://localhost:8000
 ```
 
-`scripts.ingest` picks the embedder automatically: `e5` when `sentence-transformers` is installed (full `requirements.txt`), otherwise the offline `char` embedder. Force one with `--embedder e5` or `--embedder char`. If `./index` is missing when the server starts, it builds it itself. After switching embedders, delete `index/` or re-run the ingest.
+`scripts.ingest` picks the embedder automatically: `e5` when `sentence-transformers` is installed (`requirements-e5.txt`), otherwise the offline `char` embedder. Force one with `--embedder e5` or `--embedder char`. If `./index` is missing when the server starts, it builds it itself. After switching embedders, delete `index/` or re-run the ingest.
 
 If the Claude API call fails (wrong key, no credit, no network), the app falls back to the extractive answer and says so in the `mode` field instead of returning an error.
 
