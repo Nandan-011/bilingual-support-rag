@@ -1,8 +1,3 @@
-"""FastAPI server: JSON API plus a one-page web UI.
-
-  uvicorn app:app --reload        then open http://localhost:8000
-  POST /api/ask {"question": "...", "k": 5}
-"""
 import logging
 import os
 from contextlib import asynccontextmanager
@@ -17,7 +12,6 @@ from rag.index import Index
 from rag.pipeline import answer
 
 ROOT = Path(__file__).parent
-# Serverless hosts (Vercel) only allow writes under /tmp.
 INDEX_DIR = Path(os.environ.get("INDEX_DIR") or ("/tmp/index" if os.environ.get("VERCEL") else ROOT / "index"))
 DOCS_DIR = ROOT / "data/docs"
 log = logging.getLogger("uvicorn.error")
@@ -27,7 +21,7 @@ _index: Index | None = None
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    get_index()  # load (or build) the index before the first request
+    get_index()
     yield
 
 
@@ -40,12 +34,11 @@ def get_index() -> Index:
         if (INDEX_DIR / "chunks.json").exists():
             _index = Index.load(INDEX_DIR)
         else:
-            # First run without `python -m scripts.ingest`: build the index now instead of failing.
             log.info("No index found in %s, building it now...", INDEX_DIR)
             try:
                 _index = Index.build(DOCS_DIR, "auto")
                 _index.save(INDEX_DIR)
-            except Exception as e:  # e.g. the e5 model download fails
+            except Exception as e:
                 log.warning("Index build failed (%s), retrying with the offline char embedder", e)
                 _index = Index.build(DOCS_DIR, "char")
                 _index.save(INDEX_DIR)

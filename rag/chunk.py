@@ -1,11 +1,3 @@
-"""Markdown-aware, language-aware chunking.
-
-Docs are split by "## " sections first (so a chunk never mixes topics), then
-by sentence. Japanese sentences end with 。！？ and have no spaces, so a
-whitespace tokenizer would fail. Chunk size is measured in characters, with a
-smaller budget for Japanese because one Japanese character carries roughly as
-much meaning as 2-3 English characters.
-"""
 from __future__ import annotations
 
 import re
@@ -38,12 +30,11 @@ def split_sentences(text: str, lang: str) -> list[str]:
 
 
 def _pack(sentences: list[str], limit: int, sep: str) -> list[str]:
-    """Greedy-pack sentences into chunks, overlapping one sentence."""
     chunks, cur = [], []
     for s in sentences:
         if cur and sum(len(x) for x in cur) + len(s) > limit:
             chunks.append(cur)
-            cur = [cur[-1]]  # one-sentence overlap keeps context across the cut
+            cur = [cur[-1]]
         cur.append(s)
     if cur and (not chunks or cur != chunks[-1][-1:]):
         chunks.append(cur)

@@ -1,12 +1,18 @@
 # Bilingual Support RAG (日本語 / English)
 
+![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white&style=flat-square) ![FastAPI](https://img.shields.io/badge/FastAPI-backend-009688?logo=fastapi&logoColor=white&style=flat-square) ![Claude API](https://img.shields.io/badge/Claude%20API-claude--opus--5--5-B85C38?style=flat-square) ![Retrieval](https://img.shields.io/badge/retrieval-hybrid%20dense%20%2B%20BM25-4B5563?style=flat-square) ![License](https://img.shields.io/badge/license-MIT-555?style=flat-square)
+
 A retrieval-augmented help-center assistant that answers customer questions in **Japanese or English** from a bilingual knowledge base, with **numbered citations** back to the source articles.
 
 Ask 「コンビニATMでチャージすると手数料はかかりますか？」 and you get a polite Japanese answer citing the fee article. Ask the same thing in English and the answer comes back in English. The language of the answer follows the user, not the documents.
 
 The demo company, **Hoshi Pay** (a mobile wallet), is fictional. Its 12 help articles (6 topics × 2 languages) were written for this project and live in `data/docs/`.
 
-![Japanese question answered with a numbered citation to the source article](docs/screenshot.png)
+![Demo: a Japanese and an English question, each answered in its own language with numbered sources](docs/demo.gif)
+
+| 日本語 | English |
+|---|---|
+| ![Japanese question answered with a citation](docs/screenshot.png) | ![English question answered with a citation](docs/screenshot-en.png) |
 
 ## Why this project
 
@@ -52,7 +58,7 @@ macOS / Linux:
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt                        # add requirements-e5.txt for the multilingual e5 embedder
 python -m scripts.ingest                               # optional: the server builds the index on first start
-export ANTHROPIC_API_KEY=...                           # optional
+cp .env.example .env                                   # then paste your key into .env (optional)
 uvicorn app:app --reload                               # open http://localhost:8000
 ```
 
@@ -62,13 +68,13 @@ Windows (PowerShell):
 python -m venv .venv; .venv\Scripts\Activate.ps1
 pip install -r requirements.txt                        # add requirements-e5.txt for the multilingual e5 embedder
 python -m scripts.ingest                               # optional: the server builds the index on first start
-$env:ANTHROPIC_API_KEY = "..."                         # optional
+Copy-Item .env.example .env                            # then paste your key into .env (optional)
 uvicorn app:app --reload                               # open http://localhost:8000
 ```
 
 `scripts.ingest` picks the embedder automatically: `e5` when `sentence-transformers` is installed (`requirements-e5.txt`), otherwise the offline `char` embedder. Force one with `--embedder e5` or `--embedder char`. If `./index` is missing when the server starts, it builds it itself. After switching embedders, delete `index/` or re-run the ingest.
 
-If the Claude API call fails (wrong key, no credit, no network), the app falls back to the extractive answer and says so in the `mode` field instead of returning an error.
+The key is read from `.env` (or from an exported `ANTHROPIC_API_KEY`); `.env` is git-ignored, so the key never gets committed. If the Claude API call fails (wrong key, no credit, no network), the app falls back to the extractive answer and says so in the `mode` field instead of returning an error.
 
 API:
 

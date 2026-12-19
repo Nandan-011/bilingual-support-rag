@@ -1,9 +1,3 @@
-"""Retrieval eval: python -m eval.run_eval [--embedder e5|char]
-
-Each question has a gold topic (a doc, in either language). We report, per
-retrieval mode, Hit@1, Hit@3 and MRR@5 on topic, plus how often the top hit is
-in the asker's own language.
-"""
 import argparse
 import json
 from pathlib import Path

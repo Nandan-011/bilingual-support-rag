@@ -1,11 +1,3 @@
-"""Answer generation with Claude, grounded in retrieved chunks.
-
-Each retrieved chunk is numbered [1]..[k] in the prompt and Claude is asked to
-cite those numbers. The answer language follows the detected question
-language, whatever language the sources are in. If no API key is configured,
-an extractive fallback returns the best-matching passage so the demo still
-works offline.
-"""
 from __future__ import annotations
 
 import os
@@ -14,7 +6,7 @@ import re
 from .index import Hit
 
 MODEL = os.environ.get("CLAUDE_MODEL", "claude-opus-5-5")
-EFFORT = os.environ.get("CLAUDE_EFFORT", "low")  # support Q&A rarely needs deep reasoning
+EFFORT = os.environ.get("CLAUDE_EFFORT", "low")
 
 SYSTEM = """You are a customer-support assistant for Hoshi Pay, a Japanese mobile wallet.
 Answer ONLY from the numbered sources provided. Cite every fact with its source number in square brackets, like [2].
@@ -44,7 +36,7 @@ def cited_numbers(answer: str, k: int) -> list[int]:
 
 
 def has_llm() -> bool:
-    return bool(os.environ.get("ANTHROPIC_API_KEY") or os.environ.get("ANTHROPIC_AUTH_TOKEN"))
+    return any(os.environ.get(k) for k in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_PROFILE"))
 
 
 def generate_answer(question: str, hits: list[Hit], lang: str) -> dict:
@@ -60,7 +52,6 @@ def generate_answer(question: str, hits: list[Hit], lang: str) -> dict:
     try:
         resp = _call_claude(client, user, lang)
     except anthropic.APIError as e:
-        # Bad key, no credit, network down: still answer from retrieval instead of a 500.
         out = extractive_answer(hits, lang)
         out["mode"] = f"extractive (Claude API error: {type(e).__name__})"
         return out
@@ -77,14 +68,12 @@ def _call_claude(client, user: str, lang: str):
         system=SYSTEM.format(lang_rule=LANG_RULE[lang]),
         messages=[{"role": "user", "content": user}],
         output_config={"effort": EFFORT},
-        # If a safety classifier declines, the API retries on a fallback model.
         betas=["server-side-fallback-2026-07-01"],
         fallbacks="default",
     )
 
 
 def extractive_answer(hits: list[Hit], lang: str) -> dict:
-    """Offline fallback: return the top passage in the asker's language."""
     best = next((n for n, h in enumerate(hits, 1) if h.chunk.lang == lang), 1)
     lead = "（オフラインモード：該当箇所の抜粋）" if lang == "ja" else "(Offline mode: closest passage)"
     return {"answer": f"{lead}\n{hits[best - 1].chunk.text} [{best}]", "cited": [best], "mode": "extractive"}

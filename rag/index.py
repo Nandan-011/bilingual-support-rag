@@ -1,16 +1,3 @@
-"""Vector store + hybrid retriever.
-
-The store is a normalised numpy matrix saved to disk. With a few hundred
-chunks, exact brute-force cosine search takes well under a millisecond, so an
-ANN library would add a dependency without adding speed. The interface
-(build / save / load / search) is the same one you would put in front of
-FAISS, pgvector or Qdrant at larger scale.
-
-Retrieval is hybrid: dense vectors catch paraphrases and cross-language
-matches, BM25 catches exact terms such as amounts, menu paths and product
-names ("110円", "Hoshi Card"). The two ranked lists are merged with
-Reciprocal Rank Fusion, which needs no score calibration between them.
-"""
 from __future__ import annotations
 
 import json
@@ -24,7 +11,7 @@ from .chunk import Chunk, load_corpus
 from .embed import best_available, make_embedder
 
 RRF_K = 60
-SAME_LANG_BONUS = 0.004  # small nudge so citations prefer the asker's language
+SAME_LANG_BONUS = 0.004
 
 
 @dataclass

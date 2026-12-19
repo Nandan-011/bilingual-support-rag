@@ -1,12 +1,3 @@
-"""Embedding backends.
-
-- E5Embedder: intfloat/multilingual-e5-small via sentence-transformers. One
-  vector space for Japanese and English, so an English question can retrieve a
-  Japanese passage and vice versa. Downloads ~470 MB on first run, CPU is fine.
-- CharNgramEmbedder: TF-IDF over character 2-4 grams. Needs no download and no
-  Japanese tokenizer (character n-grams sidestep word segmentation), so the app
-  runs fully offline. It does not match across languages.
-"""
 from __future__ import annotations
 
 import pickle
@@ -58,7 +49,6 @@ class E5Embedder:
     def fit(self, texts):
         return self
 
-    # E5 expects these prefixes; skipping them noticeably hurts retrieval.
     def embed_passages(self, texts):
         return self.model.encode([f"passage: {t}" for t in texts], normalize_embeddings=True).astype(np.float32)
 
@@ -73,7 +63,6 @@ class E5Embedder:
 
 
 def best_available() -> str:
-    """'e5' if sentence-transformers is installed, else the offline 'char' embedder."""
     try:
         import sentence_transformers  # noqa: F401
     except ImportError:

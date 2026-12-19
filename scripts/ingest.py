@@ -1,7 +1,3 @@
-"""Build the index: python -m scripts.ingest [--embedder auto|e5|char]
-
-auto (the default) uses e5 when sentence-transformers is installed, else char.
-"""
 import argparse
 import time
 from pathlib import Path

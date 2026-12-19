@@ -1,9 +1,3 @@
-"""Lightweight language detection: Japanese vs English.
-
-No model needed. Japanese text is identified by the share of kana and kanji
-characters among letters. Kana is decisive (Chinese has kanji but no kana),
-so a single hiragana/katakana run is a strong Japanese signal.
-"""
 import re
 
 _KANA = re.compile(r"[぀-ゟ゠-ヿｦ-ﾟ]")
@@ -12,7 +6,6 @@ _LATIN = re.compile(r"[A-Za-z]")
 
 
 def detect_language(text: str) -> str:
-    """Return "ja" or "en"."""
     kana = len(_KANA.findall(text))
     kanji = len(_KANJI.findall(text))
     latin = len(_LATIN.findall(text))

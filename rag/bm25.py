@@ -1,9 +1,3 @@
-"""Small BM25 over character bigrams.
-
-Japanese has no spaces, so word-level BM25 would need a morphological analyzer
-(MeCab / SudachiPy). Character bigrams are the classic tokenizer-free
-alternative and work well for short support docs. English uses lowercase words.
-"""
 from __future__ import annotations
 
 import math
